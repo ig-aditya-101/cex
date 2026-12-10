@@ -1,0 +1,108 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Get a free hosted Postgres database in seconds: `npx create-db`
+
+generator client {
+  provider = "prisma-client"
+  output   = "../generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum Side {
+  BUY
+  SELL
+}
+
+enum Status {
+  PENDING
+  PARTIALLY_FILLED
+  FILLED
+  CANCELLED
+}
+
+enum LedgerDirection {
+  CREDIT
+  DEBIT
+}
+
+enum TransactionType {
+  DEPOSIT
+  WITHDRAWAL
+  TRADE
+}
+
+model User {
+  id       String    @id @default(uuid())
+  name     String
+  email    String
+  password String
+  assets   Asset[]
+  balances Balance[]
+  orders   Order[]
+  ledgers  Ledger[]
+}
+
+model Asset {
+  id       String    @id @default(uuid())
+  name     String
+  symbol   String
+  user     User      @relation(fields: [userId], references: [id])
+  userId   String
+  balances Balance[]
+  orders   Order[]
+  ledgers  Ledger[]
+}
+
+model Balance {
+  id            String @id @default(uuid())
+  user          User   @relation(fields: [userId], references: [id])
+  userId        String
+  asset         Asset  @relation(fields: [assetId], references: [id])
+  assetId       String
+  balance       String
+  lockedBalance String
+
+  @@unique([userId, assetId])
+}
+
+model Order {
+  id           String @id @default(uuid())
+  user         User   @relation(fields: [userId], references: [id])
+  userId       String
+  asset        Asset  @relation(fields: [assetId], references: [id])
+  assetId      String
+  side         Side
+  price        String
+  originalQty  String
+  filledQty    String
+  remainingQty String
+  status       Status
+  buyFills     Fill[] @relation("buyOrders")
+  sellFills    Fill[] @relation("sellOrders")
+}
+
+model Fill {
+  id          String   @id @default(uuid())
+  buyOrderId  String
+  sellOrderId String
+  buyOrders   Order    @relation("buyOrders", fields: [buyOrderId], references: [id])
+  sellOrders  Order    @relation("sellOrders", fields: [sellOrderId], references: [id])
+  price       String
+  quantity    String
+  createdAt   DateTime @default(now())
+}
+
+model Ledger {
+  id        String @id @default(uuid())
+  user      User   @relation(fields: [userId], references: [id])
+  userId    String
+  asset     Asset  @relation(fields: [assetId], references: [id])
+  assetId   String
+  quantity  String
+  direction LedgerDirection
+  
+}
