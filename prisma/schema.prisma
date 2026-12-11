@@ -36,25 +36,39 @@ enum TransactionType {
 }
 
 model User {
-  id       String    @id @default(uuid())
+  id       String @id @default(uuid())
   name     String
-  email    String
+  email    String @unique
   password String
-  assets   Asset[]
+
   balances Balance[]
   orders   Order[]
   ledgers  Ledger[]
 }
 
+model Market {
+  id     String @id @default(uuid())
+  symbol String @unique // BTC_INR
+
+  baseAssetId  String
+  quoteAssetId String
+
+  baseAsset  Asset @relation("BaseAsset", fields: [baseAssetId], references: [id])
+  quoteAsset Asset @relation("QuoteAsset", fields: [quoteAssetId], references: [id])
+
+  orders Order[]
+}
+
 model Asset {
-  id       String    @id @default(uuid())
-  name     String
-  symbol   String
-  user     User      @relation(fields: [userId], references: [id])
-  userId   String
+  id     String @id @default(uuid())
+  name   String
+  symbol String
+
   balances Balance[]
-  orders   Order[]
-  ledgers  Ledger[]
+
+  ledgers      Ledger[]
+  baseMarkets  Market[] @relation("BaseAsset")
+  quoteMarkets Market[] @relation("QuoteAsset")
 }
 
 model Balance {
@@ -63,46 +77,53 @@ model Balance {
   userId        String
   asset         Asset  @relation(fields: [assetId], references: [id])
   assetId       String
-  balance       String
-  lockedBalance String
+  balance       Decimal @db.Decimal(36, 18)
+  lockedBalance Decimal @db.Decimal(36, 18)
 
   @@unique([userId, assetId])
 }
 
 model Order {
-  id           String @id @default(uuid())
-  user         User   @relation(fields: [userId], references: [id])
-  userId       String
-  asset        Asset  @relation(fields: [assetId], references: [id])
-  assetId      String
+  id     String @id @default(uuid())
+  user   User   @relation(fields: [userId], references: [id])
+  userId String
+
   side         Side
-  price        String
-  originalQty  String
-  filledQty    String
-  remainingQty String
+  price        Decimal @db.Decimal(36, 18)
+  originalQty  Decimal @db.Decimal(36, 18)
+  filledQty    Decimal @db.Decimal(36, 18)
+  remainingQty Decimal @db.Decimal(36, 18)
   status       Status
-  buyFills     Fill[] @relation("buyOrders")
-  sellFills    Fill[] @relation("sellOrders")
+  buyFills     Fills[]  @relation("buyOrders")
+  sellFills    Fills[]  @relation("sellOrders")
+  market       Market   @relation(fields: [marketId], references: [id])
+  marketId     String
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
 }
 
-model Fill {
+model Fills {
   id          String   @id @default(uuid())
   buyOrderId  String
   sellOrderId String
   buyOrders   Order    @relation("buyOrders", fields: [buyOrderId], references: [id])
   sellOrders  Order    @relation("sellOrders", fields: [sellOrderId], references: [id])
-  price       String
-  quantity    String
+  price       Decimal @db.Decimal(36, 18)
+  quantity    Decimal @db.Decimal(36, 18)
   createdAt   DateTime @default(now())
+  ledgers     Ledger[]
 }
 
 model Ledger {
-  id        String @id @default(uuid())
-  user      User   @relation(fields: [userId], references: [id])
-  userId    String
-  asset     Asset  @relation(fields: [assetId], references: [id])
-  assetId   String
-  quantity  String
-  direction LedgerDirection
-  
+  id     String @id @default(uuid())
+  user   User   @relation(fields: [userId], references: [id])
+  userId String
+  asset  Asset  @relation(fields: [assetId], references: [id])
+  fill   Fills? @relation(fields: [fillId], references: [id])
+
+  assetId         String
+  quantity        Decimal @db.Decimal(36, 18)
+  direction       LedgerDirection
+  transactionType TransactionType
+  fillId          String?
 }
