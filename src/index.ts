@@ -1,10 +1,14 @@
 import express from "express";
 import cors from "cors";
 const app = express();
+
 import { prisma } from "./config/db";
+import authRouter from "./routes/auth.route";
 
 app.use(cors());
 app.use(express.json());
+
+app.use("/api/v1/auth", authRouter);
 
 async function main() {
   await prisma.$connect();

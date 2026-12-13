@@ -1,0 +1,30 @@
+import type { NextFunction, Request, Response } from "express";
+import jwt from "jsonwebtoken";
+import { error } from "node:console";
+
+export const authmiddleware = async (
+  req: Request,
+  res: Response,
+  next: NextFunction,
+) => {
+  try {
+    const token = req.headers.authorization?.split(" ")[1];
+    if (!token) {
+      return res.status(401).json({ error: "No token" });
+    }
+    const decoded = jwt.verify(token, process.env.JWT_SECRET!);
+    if (typeof decoded === "string") {
+      return res.status(401).json({ error: "invalid token" });
+    }
+    if (typeof decoded.userId !== "string") {
+      return res.status(401).json({ error: "invalid token" });
+    }
+    req.userId = decoded.userId;
+  } catch (error) {
+    if (error instanceof Error) {
+      console.log(error.message);
+    }
+
+    return res.status(500).json({ error: "Internal server error" });
+  }
+};
