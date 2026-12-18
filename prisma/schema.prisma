@@ -80,7 +80,7 @@ model Balance {
   asset            Asset   @relation(fields: [assetId], references: [id])
   assetId          String
   availableBalance Decimal @db.Decimal(36, 18)
-  lockedBalance    Decimal @db.Decimal(36, 18) @default(0)
+  lockedBalance    Decimal @default(0) @db.Decimal(36, 18)
 
   @@unique([userId, assetId])
 }

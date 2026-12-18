@@ -4,6 +4,7 @@ const app = express();
 
 import { prisma } from "./config/db";
 import authRouter from "./routes/auth.route";
+import { redis } from "./config/redis";
 
 app.use(cors());
 app.use(express.json());
@@ -14,6 +15,8 @@ async function main() {
   await prisma.$connect();
 
   console.log("Database connected");
+  await redis.ping();
+  console.log("Redis PING:", "PONG");
 
   app.listen(3000, () => {
     console.log("Server running on port 3000");

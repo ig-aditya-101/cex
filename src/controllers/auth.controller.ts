@@ -3,7 +3,7 @@ import { onRampSchema, SigninSchema, SignupSchema } from "../zod/authTypes";
 import { prisma } from "../config/db";
 
 import jwt from "jsonwebtoken";
-import { error } from "node:console";
+
 
 export const Signup = async (req: Request, res: Response) => {
   try {
@@ -37,7 +37,7 @@ export const Signup = async (req: Request, res: Response) => {
     if (!inr || !btc) {
       throw new Error("Required assets not found");
     }
-    await prisma.$transaction(async (tx) => {
+    const newUser = await prisma.$transaction(async (tx) => {
       //create user
       const newUser = await tx.user.create({
         data: { name, email, password: hashedPassword },
@@ -47,14 +47,15 @@ export const Signup = async (req: Request, res: Response) => {
       await tx.balance.createMany({
         data: [
           { userId: newUser.id, assetId: inr.id, availableBalance: 0 },
-          { userId: newUser.id, assetId: inr.id, availableBalance: 0 },
+          { userId: newUser.id, assetId: btc.id, availableBalance: 0 },
         ],
       });
-      const token = jwt.sign({ userId: newUser.id }, process.env.JWT_SECRET!);
-      return res.status(201).json({
-        message: "Signup successful",
-        token,
-      });
+      return newUser;
+    });
+    const token = jwt.sign({ userId: newUser.id }, process.env.JWT_SECRET!);
+    return res.status(201).json({
+      message: "Signup successful",
+      token,
     });
   } catch (error) {
     if (error instanceof Error) {
@@ -76,10 +77,14 @@ export const Signin = async (req: Request, res: Response) => {
       where: { email },
     });
     if (!user) {
-      res.status(400).json({ error: "cant find email" });
+      return res.status(401).json({ error: "Invalid email or password" });
     }
-    const token = jwt.sign({ userId: user?.id }, process.env.JWT_SECRET!);
-    return res.status(201).json({ message: "Signin Successful", token });
+    const passwordMatches = await Bun.password.verify(password, user.password);
+    if (!passwordMatches) {
+      return res.status(401).json({ error: "Invalid email or password" });
+    }
+    const token = jwt.sign({ userId: user.id }, process.env.JWT_SECRET!);
+    return res.status(200).json({ message: "Signin successful", token });
   } catch (error) {
     if (error instanceof Error) {
       console.log(error.message);
