@@ -1,88 +1,58 @@
+import type { Order } from "../../generated/prisma/client";
 import { redis } from "../config/redis";
+import {
+  addOrderToQueue,
+  addPriceLevel,
+  getBestAsk,
+  getBestBid,
+  getFirstOrder,
+  getOrderFromRedis,
+  saveOrderToRedis,
+} from "./orders.helpers";
 
-export const addOrderToOrderbook = async (order: {
-  id: string;
-  market: string;
-  side: "BUY" | "SELL";
-  price: string;
-  remainingQty: string;
-}) => {
-  const orderBookKey = `Orderbook ${order.market}:${order.side}`;
+export const addOrderToOrderbook = async (
+  order: Order,
+  marketSymbol: string,
+) => {
+  const client = redis.duplicate();
 
-  const orderDetailsKey = `order:${order.id}`;
-  await redis.zadd(orderBookKey, {
-    score: Number(order.price),
-    member: order.id,
-  });
-  await redis.hset(orderDetailsKey, {
-    id: order.id,
-    price: order.price.toString(),
-    remainingQuantity: order.remainingQty.toString(),
-  });
+  try {
+    const key = `Order:${order.id}`;
+    await client.watch(key);
+    const exists = await client.exists(key);
+    if (exists) {
+      await client.unwatch();
+      return;
+    }
+
+    const multi = client.multi();
+    saveOrderToRedis(multi, order);
+    addOrderToQueue(multi, marketSymbol, order.side, order.price, order.id);
+    addPriceLevel(multi, marketSymbol, order.side, order.price);
+
+    const result = await multi.exec();
+    return result;
+  } finally {
+    client.disconnect();
+  }
 };
-export const getBestOrder=async(market:string,side:string)=>{
-  const key=`Orderbook ${market}:${side}`
-  if(side==="BUY"){
 
+export const getBestOrder = async (
+  marketSymbol: string,
+  side: "BUY" | "SELL",
+) => {
+  const bestPrice =
+    side === "BUY"
+      ? await getBestBid(marketSymbol)
+      : await getBestAsk(marketSymbol);
+  if (!bestPrice) {
+    return null;
   }
-  else{
+  const bestOrderId = await getFirstOrder(marketSymbol, side, bestPrice);
+  if (!bestOrderId) {
+    return null;
+  }
 
-  }
-  return null;
-}
-export const getOrderDetails = async (orderId: string) => {
-  const order = redis.hgetall(`order:${orderId}`);
+  const order = await getOrderFromRedis(bestOrderId);
   return order;
 };
-export const getOrderbook = async (market: string) => {
-  const buyKey = `orderbook:${market}:BUY`;
-  const sellKey = `orderbook:${market}:SELL`;
-
-  const [buyIds, sellIds] = await Promise.all([
-    redis.zrange(buyKey, 0, -1, { rev: true }),
-    redis.zrange(sellKey, 0, -1),
-      
-  ]);
-
-  const [buyOrders, sellOrders] = await Promise.all([
-    Promise.all(buyIds.map((id) => getOrderDetails(id))),
-    Promise.all(sellIds.map((id) => getOrderDetails(id))),
-  ]);
-
-  return {
-    market,
-    buyOrders,
-    sellOrders,
-  };
-};
-
-
-// export const getOrderbook = async (market: string) => {
-//   const buyRedisKey = `Orderbook ${market.symbol}:BUY`;
-//   const sellRedisKey = `Orderbook ${market.symbol}:SELL`;
-//   const buyOrders = await redis.zrange(
-//   buyRedisKey,
-//   0,
-//   -1,
-//   { rev: true }
-// );
-// const sellOrders = await redis.zrange(
-//   sellRedisKey,
-//   0,
-//   -1,
-//   { rev: true }
-// );
-// };
-
-// export const createOrderbook = async (order) => {
-//   const buy = [];
-//   const sell = [];
-//   if (order.side === "BUY") {
-//     buy.push(order);
-//   } else {
-//     sell.push(order);
-//   }
-//   const sortedbuys = buy.toSorted((a, b) => a.id - b.id);
-//   const sortedsells = sell.toSorted((a, b) => a.id - b.id);
-//   return { sortedbuys, sortedsells };
-// };
