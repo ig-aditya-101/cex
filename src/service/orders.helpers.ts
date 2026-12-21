@@ -1,6 +1,6 @@
 import Decimal from "decimal.js";
 import { redis } from "../config/redis";
-import type { Order } from "../../generated/prisma/browser";
+import type { Order } from "../../generated/prisma/client";
 import type { ChainableCommander } from "ioredis";
 
 export const saveOrderToRedis = (multi: ChainableCommander, order: Order) => {
