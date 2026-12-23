@@ -52,9 +52,10 @@ export const getFirstOrder = async (
   market: string,
   side: "BUY" | "SELL",
   price: Decimal,
+  client=redis
 ) => {
   const key = `${market}:${side === "BUY" ? "bids" : "asks"}:${price}`;
-  return await redis.lindex(key, 0);
+  return await client.lindex(key, 0);
 };
 export const getOrderFromRedis = async (orderId: string) => {
   const key = `Order:${orderId}`;
@@ -73,32 +74,6 @@ export const getOrderFromRedis = async (orderId: string) => {
   };
 };
 
-export const removePriceLevel = async (
-  market: string,
-  side: "BUY" | "SELL",
-  price: Decimal,
-) => {
-  const key = `${market}:${side === "BUY" ? "bids" : "asks"}`;
-  await redis.zrem(key, price.toString());
-};
-
-export const removeFirstOrder = async (
-  market: string,
-  side: "BUY" | "SELL",
-  price: Decimal,
-) => {
-  const key = `${market}:${side === "BUY" ? "bids" : "asks"}:${price}`;
-  return await redis.lpop(key);
-};
-export const getQueueLength = async (
-  market: string,
-  side: "BUY" | "SELL",
-  price: Decimal,
-) => {
-  const key = `${market}:${side === "BUY" ? "bids" : "asks"}:${price}`;
-  return await redis.llen(key);
-};
-
 export const updateRemainingQty = async (
   orderId: string,
   remainingQty: Decimal,
@@ -106,7 +81,40 @@ export const updateRemainingQty = async (
   const key = `Order:${orderId}`;
   return await redis.hset(key, "remainingQty", remainingQty.toString());
 };
-export const deleteOrderFromRedis = async (orderId: string) => {
+export const removeFirstOrder = (
+  multi: ChainableCommander,
+  market: string,
+  side: "BUY" | "SELL",
+  price: Decimal,
+) => {
+  const key = `${market}:${side === "BUY" ? "bids" : "asks"}:${price}`;
+  return multi.lpop(key);
+};
+export const getQueueLength = async (
+  market: string,
+  side: "BUY" | "SELL",
+  price: Decimal,
+   client = redis,
+) => {
+  const key = `${market}:${side === "BUY" ? "bids" : "asks"}:${price}`;
+  return await client.llen(key);
+};
+
+export const removePriceLevel = async (
+  multi:ChainableCommander,
+  market: string,
+  side: "BUY" | "SELL",
+  price: Decimal,
+   
+) => {
+  const key = `${market}:${side === "BUY" ? "bids" : "asks"}`;
+  return multi.zrem(key, price.toString());
+};
+
+export const deleteOrderFromRedis = (
+  multi: ChainableCommander,
+  orderId: string,
+) => {
   const key = `Order:${orderId}`;
-  await redis.del(key);
+  return multi.del(key);
 };

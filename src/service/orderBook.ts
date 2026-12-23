@@ -1,14 +1,21 @@
+import Decimal from "decimal.js";
 import type { Order } from "../../generated/prisma/client";
 import { redis } from "../config/redis";
 import {
   addOrderToQueue,
   addPriceLevel,
+  deleteOrderFromRedis,
   getBestAsk,
   getBestBid,
   getFirstOrder,
   getOrderFromRedis,
+  getQueueLength,
+  removeFirstOrder,
+  removePriceLevel,
   saveOrderToRedis,
 } from "./orders.helpers";
+import { error } from "node:console";
+import type { ChainableCommander } from "ioredis";
 
 export const addOrderToOrderbook = async (
   order: Order,
@@ -31,7 +38,13 @@ export const addOrderToOrderbook = async (
     addPriceLevel(multi, marketSymbol, order.side, order.price);
 
     const result = await multi.exec();
-    return result;
+    if (result === null) {
+      throw new Error("ORDERBOOK_CONFLICT");
+    }
+
+    for (const [error] of result) {
+      if (error) throw error;
+    }
   } finally {
     client.disconnect();
   }
@@ -55,4 +68,45 @@ export const getBestOrder = async (
 
   const order = await getOrderFromRedis(bestOrderId);
   return order;
+};
+
+export const removeFilledOrderFromOrderbook = async (
+  marketSymbol: string,
+  side: "BUY" | "SELL",
+  price: Decimal,
+  orderId: string,
+) => {
+  const client = redis.duplicate();
+  try {
+    const priceKey = `${marketSymbol}:${side === "BUY" ? "bids" : "asks"}`;
+    const queueKey = `${priceKey}:${price}`;
+    await client.watch(queueKey);
+    const currentFirstOrderId = await getFirstOrder(
+      marketSymbol,
+      side,
+      price,
+      client,
+    );
+    if (currentFirstOrderId !== orderId) {
+      throw new Error("ORDERBOOK_MISMATCH");
+    }
+    const queueLength = await getQueueLength(marketSymbol, side, price, client);
+
+    const multi = client.multi();
+    if (queueLength === 1) {
+      removePriceLevel(multi, marketSymbol, side, price);
+    }
+    removeFirstOrder(multi, marketSymbol, side, price);
+    deleteOrderFromRedis(multi, orderId);
+    const result = await multi.exec();
+    if (result === null) {
+      throw new Error("ORDERBOOK_CONFLICT");
+    }
+
+    for (const [error] of result) {
+      if (error) throw error;
+    }
+  } finally {
+    client.disconnect();
+  }
 };
