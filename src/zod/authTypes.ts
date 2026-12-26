@@ -10,5 +10,5 @@ export const SigninSchema = z.object({
   password: z.string().min(1).max(20),
 });
 export const onRampSchema = z.object({
-  amount: z.number().finite().positive(),
+  amount: z.number().positive(),
 });
