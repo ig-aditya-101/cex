@@ -36,10 +36,15 @@ export const matchOrder = async (incomingOrder: Order, market: Market) => {
 
     const incominRemainingQty = remainingQty.minus(tradeQty);
     const restingRemainingQty = bestOrder.remainingQty.minus(tradeQty);
-    const buyRemainingQty =
-      side === "BUY" ? incominRemainingQty : restingRemainingQty;
-    const sellRemainingQty =
-      side === "SELL" ? incominRemainingQty : restingRemainingQty;
+    const expectedBuyerQty =
+      side === "BUY" ? remainingQty : bestOrder.remainingQty;
+
+    const expectedSellerQty =
+      side === "SELL" ? remainingQty : bestOrder.remainingQty;
+
+    const buyRemainingQty = expectedBuyerQty.minus(tradeQty);
+    const sellRemainingQty = expectedSellerQty.minus(tradeQty);
+
     const trade = await prisma.$transaction(async (tx) => {
       const fill = await tx.fill.create({
         data: {
@@ -50,7 +55,13 @@ export const matchOrder = async (incomingOrder: Order, market: Market) => {
         },
       });
       const buyOrder = await tx.order.update({
-        where: { id: buyOrderId },
+        where: {
+          id: buyOrderId,
+          remainingQty: expectedBuyerQty,
+          status: {
+            in: ["PENDING", "PARTIALLY_FILLED"],
+          },
+        },
         data: {
           filledQty: { increment: tradeQty },
           remainingQty: { decrement: tradeQty },

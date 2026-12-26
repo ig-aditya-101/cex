@@ -2,6 +2,8 @@ import type { Request, Response } from "express";
 import { OrderSchema } from "../zod/orderTypes";
 import { prisma } from "../config/db";
 import Decimal from "decimal.js";
+import { matchOrder } from "../service/matchingEngine";
+import { placeOrderService } from "../service/orderPlacement";
 
 export const placeOrder = async (req: Request, res: Response) => {
   try {
@@ -20,41 +22,7 @@ export const placeOrder = async (req: Request, res: Response) => {
     if (!market) {
       return res.status(404).json({ error: "Market doesn't exist" });
     }
-    const assetId = side === "BUY" ? market.quoteAssetId : market.baseAssetId;
-    const amountToLock = side === "BUY" ? price.mul(quantity) : quantity;
-
-    const order = await prisma.$transaction(async (tx) => {
-      //check balance if(balance gte)
-      const balanceLocked = await tx.balance.updateMany({
-        where: {
-          userId_assetId: { userId, assetId },
-          availableBalance: { gte: amountToLock },
-        },
-        data: {
-          availableBalance: { decrement: amountToLock },
-          lockedBalance: { increment: amountToLock },
-        },
-      });
-      if (balanceLocked.count === 0) {
-        throw new Error("INSUFFICIENT_BALANCE");
-      }
-      const createdorder = await tx.order.create({
-        data: {
-          userId,
-          marketId: market.id,
-          side,
-          status: "PENDING",
-          price,
-          originalQty: quantity,
-          filledQty: new Decimal(0),
-          remainingQty: quantity,
-        },
-      });
-      return createdorder;
-    });
-    return res
-      .status(201)
-      .json({ order, message: "Order created successfully" });
+    placeOrderService(market, side, price, quantity,userId);
   } catch (error) {
     if (error instanceof Error && error.message === "INSUFFICIENT_BALANCE") {
       return res.status(400).json({
