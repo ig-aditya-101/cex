@@ -3,12 +3,19 @@ import Decimal from "decimal.js";
 import { Prisma, type Market } from "../../generated/prisma/client";
 import { matchOrder } from "./matchingEngine";
 
-export const checkBalanceandLock = async (
+type OrderInput = {
+  userId: string;
+  side: "BUY" | "SELL";
+  price: Decimal;
+  quantity: Decimal;
+};
+
+const checkAndLockBalance = async (
   tx: Prisma.TransactionClient,
-  userId: string,
-  assetId: string,
-  amountToLock: Decimal,
+  data: OrderInput & { assetId: string },
 ) => {
+  const { userId, side, price, quantity, assetId } = data;
+  const amountToLock = side === "BUY" ? price.mul(quantity) : quantity;
   const balanceLocked = await tx.balance.updateMany({
     where: {
       userId,
@@ -25,14 +32,13 @@ export const checkBalanceandLock = async (
   }
 };
 
-export const createOrder = async (
+
+const createOrder = async (
   tx: Prisma.TransactionClient,
-  userId: string,
-  marketId: string,
-  side: "BUY" | "SELL",
-  price: Decimal,
-  quantity: Decimal,
+  data: OrderInput & { marketId: string },
 ) => {
+  const { userId, marketId, side, price, quantity } = data;
+
   const createdorder = await tx.order.create({
     data: {
       userId,
@@ -48,6 +54,7 @@ export const createOrder = async (
   return createdorder;
 };
 
+
 export const placeOrderService = async (
   market: Market,
   side: "BUY" | "SELL",
@@ -56,14 +63,23 @@ export const placeOrderService = async (
   userId: string,
 ) => {
   const assetId = side === "BUY" ? market.quoteAssetId : market.baseAssetId;
-  const amountToLock = side === "BUY" ? price.mul(quantity) : quantity;
 
   const order = await prisma.$transaction(async (tx) => {
-    await checkBalanceandLock(tx, userId, assetId, amountToLock);
-    return await createOrder(tx, userId, market.id, side, price, quantity);
+    await checkAndLockBalance(tx, { userId, assetId, side, price, quantity });
+    return await createOrder(tx, {
+      userId,
+      marketId: market.id,
+      side,
+      price,
+      quantity,
+    });
   });
 
   await matchOrder(order, market);
 
+  const updatedOrder = await prisma.order.findUniqueOrThrow({
+    where: { id: order.id },
+  });
   
+
 };
