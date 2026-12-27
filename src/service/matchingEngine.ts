@@ -1,3 +1,4 @@
+import { Decimal } from "../config/decimal";
 import type { Order, Market } from "../../generated/prisma/client";
 import {
   addOrderToOrderbook,
@@ -13,7 +14,7 @@ import { updateRemainingQty } from "./orders.helpers";
 export const matchOrder = async (incomingOrder: Order, market: Market) => {
   const side = incomingOrder.side;
   const oppositeSide = side === "BUY" ? "SELL" : "BUY";
-  let remainingQty = incomingOrder.remainingQty;
+  let remainingQty = new Decimal(incomingOrder.remainingQty);
 
   while (remainingQty.gt(0)) {
     const bestOrder = await getBestOrder(market.symbol, oppositeSide);
@@ -84,7 +85,7 @@ export const matchOrder = async (incomingOrder: Order, market: Market) => {
         quoteAssetId: market.quoteAssetId,
         tradeQty,
         tradePrice,
-        buyerPrice: buyOrder.price,
+        buyerPrice: new Decimal(buyOrder.price),
       };
       await settleBalances(tx, settlementData);
 

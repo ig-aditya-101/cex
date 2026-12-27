@@ -1,4 +1,4 @@
-import Decimal from "decimal.js";
+import type { Decimal } from "../config/decimal";
 import type { Order } from "../../generated/prisma/client";
 import { redis } from "../config/redis";
 import {

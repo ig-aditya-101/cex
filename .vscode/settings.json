@@ -1,0 +1,7 @@
+{
+  "js/ts.preferences.autoImportSpecifierExcludeRegexes": [
+    "^decimal[.]js(/|$)",
+    "^@prisma/client/runtime/",
+    "(^|/)generated/prisma/internal/"
+  ]
+}

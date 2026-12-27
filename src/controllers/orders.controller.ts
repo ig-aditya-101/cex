@@ -1,7 +1,7 @@
 import type { Request, Response } from "express";
 import { OrderSchema } from "../zod/orderTypes";
 import { prisma } from "../config/db";
-import Decimal from "decimal.js";
+import { Decimal } from "../config/decimal";
 import { placeOrderService } from "../service/orderPlacement";
 import type { Order } from "../../generated/prisma/client";
 

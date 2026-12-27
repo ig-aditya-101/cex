@@ -1,4 +1,4 @@
-import Decimal from "decimal.js";
+import { Decimal } from "../config/decimal";
 
 export const canMatch = (
   side: "BUY" | "SELL",

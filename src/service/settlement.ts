@@ -1,4 +1,4 @@
-import Decimal from "decimal.js";
+import { Decimal } from "../config/decimal";
 import type { Prisma } from "../../generated/prisma/client";
 type SettlementInput = {
   buyerId: string;

@@ -1,7 +1,7 @@
 import { prisma } from "./../config/db";
-import Decimal from "decimal.js";
 import { Prisma, type Market } from "../../generated/prisma/client";
 import { matchOrder } from "./matchingEngine";
+import { Decimal } from "../config/decimal";
 
 type OrderInput = {
   userId: string;
