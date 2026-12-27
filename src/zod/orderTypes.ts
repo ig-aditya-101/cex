@@ -1,14 +1,22 @@
+import Decimal from "decimal.js";
 import z from "zod";
+
+const positiveDecimalSchema = z.string().refine(
+  (val) => {
+    try {
+      const price = new Decimal(val);
+      return price.isFinite() && price.gt(0);
+    } catch {
+      return false;
+    }
+  },
+  { message: "Price must be a positive decimal" },
+);
 
 export const OrderSchema = z.object({
   market: z.string().trim(),
   side: z.enum(["BUY", "SELL"]),
-  price: z.string(),
-  quantity: z.string(),
+  price: positiveDecimalSchema,
+
+  quantity: positiveDecimalSchema,
 });
-
-
-
-
-
-
