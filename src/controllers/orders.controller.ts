@@ -2,8 +2,12 @@ import type { Request, Response } from "express";
 import { OrderSchema } from "../zod/orderTypes";
 import { prisma } from "../config/db";
 import Decimal from "decimal.js";
-import { matchOrder } from "../service/matchingEngine";
 import { placeOrderService } from "../service/orderPlacement";
+import type { Order } from "../../generated/prisma/client";
+
+type PlacedOrder =
+  | { orderId: string; matchingOrder: boolean }
+  | { updatedOrder: Order; matchingOrder: boolean };
 
 export const placeOrder = async (req: Request, res: Response) => {
   try {
@@ -22,7 +26,27 @@ export const placeOrder = async (req: Request, res: Response) => {
     if (!market) {
       return res.status(404).json({ error: "Market doesn't exist" });
     }
-    placeOrderService(market, side, price, quantity,userId);
+    const orderPlaced: PlacedOrder = await placeOrderService(
+      market,
+      side,
+      price,
+      quantity,
+      userId,
+    );
+
+    if ("updatedOrder" in orderPlaced) {
+      return res.status(201).json({
+        message: "Order creates Successfully",
+        order: orderPlaced.updatedOrder,
+        matchingConfirmed: orderPlaced.matchingOrder,
+      });
+    } else {
+      return res.status(201).json({
+        message: "Order created , latest status unavailable",
+        orderId: orderPlaced.orderId,
+        matchingConfirmed: orderPlaced.matchingOrder,
+      });
+    }
   } catch (error) {
     if (error instanceof Error && error.message === "INSUFFICIENT_BALANCE") {
       return res.status(400).json({

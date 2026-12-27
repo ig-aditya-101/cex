@@ -32,7 +32,6 @@ const checkAndLockBalance = async (
   }
 };
 
-
 const createOrder = async (
   tx: Prisma.TransactionClient,
   data: OrderInput & { marketId: string },
@@ -54,7 +53,6 @@ const createOrder = async (
   return createdorder;
 };
 
-
 export const placeOrderService = async (
   market: Market,
   side: "BUY" | "SELL",
@@ -75,11 +73,20 @@ export const placeOrderService = async (
     });
   });
 
-  await matchOrder(order, market);
+  let matchingOrder: boolean = true;
+  try {
+    await matchOrder(order, market);
+  } catch (error) {
+    console.log(error);
+    matchingOrder = false;
+  }
 
-  const updatedOrder = await prisma.order.findUniqueOrThrow({
-    where: { id: order.id },
-  });
-  
-
+  try {
+    const updatedOrder = await prisma.order.findUniqueOrThrow({
+      where: { id: order.id },
+    });
+    return { updatedOrder, matchingOrder };
+  } catch (error) {
+    return { orderId: order.id, matchingOrder };
+  }
 };

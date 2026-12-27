@@ -14,8 +14,7 @@ import {
   removePriceLevel,
   saveOrderToRedis,
 } from "./orders.helpers";
-import { error } from "node:console";
-import type { ChainableCommander } from "ioredis";
+
 
 export const addOrderToOrderbook = async (
   order: Order,
