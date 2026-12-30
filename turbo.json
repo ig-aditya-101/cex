@@ -1,0 +1,50 @@
+{
+  "$schema": "https://turborepo.dev/schema.json",
+  "globalDependencies": [
+    "tsconfig.json"
+  ],
+  "tasks": {
+    "db:generate": {
+      "inputs": [
+        "prisma/schema.prisma",
+        "prisma.config.ts",
+        "package.json"
+      ],
+      "outputs": [
+        "generated/prisma/**"
+      ],
+      "passThroughEnv": [
+        "DATABASE_URL"
+      ]
+    },
+    "dev": {
+      "dependsOn": [
+        "db:generate"
+      ],
+      "cache": false,
+      "persistent": true,
+      "passThroughEnv": [
+        "DATABASE_URL",
+        "REDIS_URL",
+        "JWT_SECRET"
+      ]
+    },
+    "start": {
+      "dependsOn": [
+        "db:generate"
+      ],
+      "cache": false,
+      "persistent": true,
+      "passThroughEnv": [
+        "DATABASE_URL",
+        "REDIS_URL",
+        "JWT_SECRET"
+      ]
+    },
+    "check-types": {
+      "dependsOn": [
+        "db:generate"
+      ]
+    }
+  }
+}

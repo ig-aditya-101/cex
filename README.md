@@ -1,21 +1,23 @@
-# cex
+# CEX
 
-To install dependencies:
+The Express backend lives in `apps/api`. Run these commands from the repository root with Bun 1.3.14.
 
-```bash
-bun install
-```
+## Local setup
 
-To run:
+1. Install dependencies with `bun install`.
+2. Set `DATABASE_URL`, `REDIS_URL`, and `JWT_SECRET` in `apps/api/.env`. The database and Redis must be reachable.
+3. Run `bun run dev` to start the API on port 3000 with automatic restarts.
 
-```bash
-bun run index.ts
-```
+## Workspace commands
 
-This project was created using `bun init` in bun v1.3.14. [Bun](https://bun.com) is a fast all-in-one JavaScript runtime.
+- `bun run start` starts the API without watching for changes.
+- `bun run check-types` runs TypeScript checks for the API.
+- `bun run db:generate` generates the Prisma client under `apps/api/generated/prisma`. Turbo runs this task before development, startup, and type checking. It does not apply migrations.
+- `bun run --cwd apps/api prisma validate` validates the Prisma schema in the API workspace.
 
+## Order flow
 
-architecture
+```text
                   FRONTEND
                       |
                       |
@@ -74,3 +76,4 @@ architecture
                       |
                       v
                    FRONTEND
+```
