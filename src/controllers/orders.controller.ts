@@ -20,12 +20,33 @@ export const placeOrder = async (req: Request, res: Response) => {
     const quantity = new Decimal(result.data.quantity);
     const userId = req.userId;
     const side = result.data.side;
+    const clientOrderId = result.data.clientOrderId;
     const market = await prisma.market.findUnique({
       where: { symbol: result.data.market },
     });
     if (!market) {
       return res.status(404).json({ error: "Market doesn't exist" });
     }
+    const existingOrder = await prisma.order.findUnique({
+      where: {
+        userId_clientOrderId: {
+          userId: req.userId,
+          clientOrderId: clientOrderId,
+        },
+      },
+    });
+    if (existingOrder) {
+      if (
+        !price.eq(existingOrder.price) ||
+        !quantity.eq(existingOrder.originalQty) ||
+        side !== existingOrder.side ||
+        market?.id !== existingOrder.marketId
+      ) {
+        return res.status(409).json({ error: "Order Conflict" });
+      }
+      return res.status(200).json(existingOrder);
+    }
+
     const orderPlaced: PlacedOrder = await placeOrderService(
       market,
       side,
