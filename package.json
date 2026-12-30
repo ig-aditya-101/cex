@@ -15,7 +15,8 @@
     "@types/node": "^26.6.12",
     "@types/pg": "^8.23.1",
     "prisma": "7.0.1",
-    "tsx": "^4.23.15"
+    "tsx": "^4.23.15",
+    "turbo": "^2.11.18"
   },
   "peerDependencies": {
     "typescript": "^7.0.2"
