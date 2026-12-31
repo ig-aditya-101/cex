@@ -1,5 +1,5 @@
 import { Decimal } from "../config/decimal";
-import type { Prisma } from "../../generated/prisma/client";
+import type { Prisma } from "@cex/db";
 type SettlementInput = {
   buyerId: string;
   sellerId: string;

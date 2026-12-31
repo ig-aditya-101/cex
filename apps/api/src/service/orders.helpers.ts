@@ -1,7 +1,6 @@
 import { Decimal } from "../config/decimal";
-import { redis } from "../config/redis";
-import type { Order } from "../../generated/prisma/client";
-import type { ChainableCommander } from "ioredis";
+import { redis, type ChainableCommander } from "@cex/redis";
+import type { Order } from "@cex/db";
 
 export const saveOrderToRedis = (multi: ChainableCommander, order: Order) => {
   const key = `Order:${order.id}`;

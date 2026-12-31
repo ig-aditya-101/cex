@@ -1,6 +1,6 @@
 import type { Request, Response } from "express";
 import { onRampSchema, SigninSchema, SignupSchema } from "../zod/authTypes";
-import { prisma } from "../config/db";
+import { prisma } from "@cex/db";
 
 import jwt from "jsonwebtoken";
 

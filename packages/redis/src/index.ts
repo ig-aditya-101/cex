@@ -15,3 +15,4 @@ redis.on("connect", () => {
 redis.on("error", (error) => {
   console.error("Redis connection error:", error);
 });
+export type { ChainableCommander } from "ioredis";

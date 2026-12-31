@@ -1,5 +1,4 @@
-import { prisma } from "./../config/db";
-import { Prisma, type Market } from "../../generated/prisma/client";
+import { prisma, type Prisma, type Market } from "@cex/db";
 import { matchOrder } from "./matchingEngine";
 import { Decimal } from "../config/decimal";
 
@@ -34,7 +33,7 @@ const checkAndLockBalance = async (
 
 const createOrder = async (
   tx: Prisma.TransactionClient,
-  data: OrderInput & { marketId: string },
+  data: OrderInput & { marketId: string; clientOrderId: string },
 ) => {
   const { userId, marketId, side, price, quantity } = data;
 
@@ -43,6 +42,7 @@ const createOrder = async (
       userId,
       marketId,
       side,
+      clientOrderId: data.clientOrderId,
       status: "PENDING",
       price,
       originalQty: quantity,
@@ -59,6 +59,7 @@ export const placeOrderService = async (
   price: Decimal,
   quantity: Decimal,
   userId: string,
+  clientOrderId: string,
 ) => {
   const assetId = side === "BUY" ? market.quoteAssetId : market.baseAssetId;
 
@@ -67,6 +68,7 @@ export const placeOrderService = async (
     return await createOrder(tx, {
       userId,
       marketId: market.id,
+      clientOrderId,
       side,
       price,
       quantity,

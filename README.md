@@ -1,6 +1,6 @@
 # CEX
 
-The Express backend lives in `apps/api`. Run these commands from the repository root with Bun 1.3.14.
+The Express backend lives in `apps/api`. It imports the Prisma client from `@cex/db` and the Redis client from `@cex/redis`. Run these commands from the repository root with Bun 1.3.14.
 
 ## Local setup
 
@@ -11,9 +11,9 @@ The Express backend lives in `apps/api`. Run these commands from the repository 
 ## Workspace commands
 
 - `bun run start` starts the API without watching for changes.
-- `bun run check-types` runs TypeScript checks for the API.
-- `bun run db:generate` generates the Prisma client under `apps/api/generated/prisma`. Turbo runs this task before development, startup, and type checking. It does not apply migrations.
-- `bun run --cwd apps/api prisma validate` validates the Prisma schema in the API workspace.
+- `bun run check-types` runs TypeScript checks for the API and both shared packages.
+- `bun run db:generate` generates the Prisma client under `packages/db/generated/prisma`. Turbo runs this task before development, startup, and type checking. It does not apply migrations.
+- `bun run --cwd packages/db prisma validate` validates the Prisma schema in the shared database workspace.
 
 ## Order flow
 

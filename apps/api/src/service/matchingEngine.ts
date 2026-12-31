@@ -1,11 +1,10 @@
 import { Decimal } from "../config/decimal";
-import type { Order, Market } from "../../generated/prisma/client";
+import { prisma, type Order, type Market } from "@cex/db";
 import {
   addOrderToOrderbook,
   getBestOrder,
   removeFilledOrderFromOrderbook,
 } from "./orderBook";
-import { prisma } from "../config/db";
 
 import { calculateTradeQty, canMatch } from "./matchng.helpers";
 import { createLedgerEntries, settleBalances } from "./settlement";

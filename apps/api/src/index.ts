@@ -2,14 +2,16 @@ import express from "express";
 import cors from "cors";
 const app = express();
 
-import { prisma } from "./config/db";
+import { prisma } from "@cex/db";
 import authRouter from "./routes/auth.route";
-import { redis } from "./config/redis";
+import ordersRouter from "./routes/orders.route";
+import { redis } from "@cex/redis";
 
 app.use(cors());
 app.use(express.json());
 
 app.use("/api/v1/auth", authRouter);
+app.use("/api/v1/orders", ordersRouter);
 
 async function main() {
   await prisma.$connect();

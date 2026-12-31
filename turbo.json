@@ -19,7 +19,7 @@
     },
     "dev": {
       "dependsOn": [
-        "db:generate"
+        "^db:generate"
       ],
       "cache": false,
       "persistent": true,
@@ -31,7 +31,7 @@
     },
     "start": {
       "dependsOn": [
-        "db:generate"
+        "^db:generate"
       ],
       "cache": false,
       "persistent": true,
@@ -42,6 +42,11 @@
       ]
     },
     "check-types": {
+      "dependsOn": [
+        "^db:generate"
+      ]
+    },
+    "@cex/db#check-types": {
       "dependsOn": [
         "db:generate"
       ]

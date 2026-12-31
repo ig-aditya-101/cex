@@ -1,9 +1,8 @@
 import type { Request, Response } from "express";
 import { OrderSchema } from "../zod/orderTypes";
-import { prisma } from "../config/db";
+import { prisma, type Order } from "@cex/db";
 import { Decimal } from "../config/decimal";
 import { placeOrderService } from "../service/orderPlacement";
-import type { Order } from "../../generated/prisma/client";
 
 type PlacedOrder =
   | { orderId: string; matchingOrder: boolean }
@@ -53,6 +52,7 @@ export const placeOrder = async (req: Request, res: Response) => {
       price,
       quantity,
       userId,
+      clientOrderId,
     );
 
     if ("updatedOrder" in orderPlaced) {

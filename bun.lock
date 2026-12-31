@@ -13,15 +13,12 @@
     "apps/api": {
       "name": "@cex/api",
       "dependencies": {
-        "@prisma/adapter-pg": "7.0.1",
-        "@prisma/client": "7.0.1",
+        "@cex/db": "workspace:*",
+        "@cex/redis": "workspace:*",
         "cors": "^2.8.6",
         "decimal.js": "^10.6.0",
-        "dotenv": "^18.0.10",
         "express": "^5.3.0",
-        "ioredis": "^6.2.0",
         "jsonwebtoken": "^9.0.3",
-        "pg": "^8.23.1",
         "zod": "^4.6.7",
       },
       "devDependencies": {
@@ -30,14 +27,35 @@
         "@types/express": "^5.0.6",
         "@types/jsonwebtoken": "^9.0.10",
         "@types/node": "^26.6.12",
+      },
+    },
+    "packages/db": {
+      "name": "@cex/db",
+      "dependencies": {
+        "@prisma/adapter-pg": "7.0.1",
+        "@prisma/client": "7.0.1",
+        "dotenv": "^18.0.10",
+        "pg": "^8.23.1",
+      },
+      "devDependencies": {
         "@types/pg": "^8.23.1",
         "prisma": "7.0.1",
         "tsx": "^4.23.15",
       },
     },
+    "packages/redis": {
+      "name": "@cex/redis",
+      "dependencies": {
+        "ioredis": "^6.2.0",
+      },
+    },
   },
   "packages": {
     "@cex/api": ["@cex/api@workspace:apps/api"],
+
+    "@cex/db": ["@cex/db@workspace:packages/db"],
+
+    "@cex/redis": ["@cex/redis@workspace:packages/redis"],
 
     "@chevrotain/cst-dts-gen": ["@chevrotain/cst-dts-gen@10.5.0", "", { "dependencies": { "@chevrotain/gast": "10.5.0", "@chevrotain/types": "10.5.0", "lodash": "4.17.21" } }, "sha512-lhmC/FyqQ2o7pGK4Om+hzuDrm9rhFYIJ/AXoQBeongmn870Xeb0L6oGEiuR8nohFNL5sMaQEJWCxr1oIVIVXrw=="],
 

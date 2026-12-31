@@ -1,0 +1,12 @@
+{
+  "name": "@cex/redis",
+  "private": true,
+  "type": "module",
+  "exports": "./src/index.ts",
+  "scripts": {
+    "check-types": "tsc --noEmit"
+  },
+  "dependencies": {
+    "ioredis": "^6.2.0"
+  }
+}
